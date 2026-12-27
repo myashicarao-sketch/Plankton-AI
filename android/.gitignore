@@ -1,0 +1,9 @@
+build/
+private-signing/
+*.p12
+*.jks
+*.keystore
+*.apk
+*.idsig
+windows-password.txt
+local.properties

@@ -1,0 +1,15 @@
+private-signing/
+*.keystore
+*.p12
+*.jks
+*.idsig
+*.env
+.env*
+local.properties
+windows-password.txt
+**/build/
+**/__pycache__/
+.dart_tool/
+.DS_Store
+google-services.json
+GoogleService-Info.plist

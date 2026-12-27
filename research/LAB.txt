@@ -1,0 +1,1 @@
+Glass classifier export requires numpy, flatbuffers and tflite Python packages. From work run python export_lite.py then python build.py. The 600 simulated colour samples are illustrative only. See work/mobile/README.md. Offline map geometry from https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson (public domain).

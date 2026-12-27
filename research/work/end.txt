@@ -1,0 +1,51 @@
+const ctx=lake.getContext('2d')
+let seed=42
+function rand(){return (seed=seed*16807%2147483647)/2147483647}
+function gradient(x,y,c,d){let g=ctx.createLinearGradient(0,0,x,y);g.addColorStop(0,c);g.addColorStop(1,d);return g}
+function rect(c,x,y,w,h){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+rect(gradient(0,215,'#451754','#ff4c9e'),0,0,1600,360)
+ctx.fillStyle='#ffd4df';ctx.beginPath();ctx.arc(1210,110,61,0,7);ctx.fill()
+for(let j=0;j<3;j++){
+let color=['#993572','#5d1b59','#260e31'][j]
+for(let x=0;x<1600;x++){
+let y=110+48*j+32*Math.sin(x/95+j)+13*Math.cos(x/44)+3*Math.sin(x/11)+rand()*4
+if(j==2)y=220-Math.max(0,x-1290)*.35+7*Math.sin(x/40)
+rect(color,x,y,1,250-y)
+if(j&&rand()<.27){let h=rand()*(j==2?54:22);for(let k=0;k<h;k++)rect(color,x-k*.16,y-h+k,k*.32+1,2)}
+}}
+rect(gradient(0,360,'#ff39a3','#2d0c35'),0,230,1600,135)
+for(let i=0;i<940;i++){let x=rand()*1600,y=rand()*130;rect(Math.abs(x-1210)<rand()*(40+y*.7)?'#ffb4d799':rand()<.5?'#f774db55':'#56115e30',x,230+y,rand()*60,1+rand()*2)}
+for(let x=1300;x<1600;x++){let h=(x-1300)*.29+8*Math.sin(x/33);rect('#100916',x,360-h,1,h);if(rand()<.09){let t=rand()*h*2;for(let k=0;k<t;k++)rect('#100916',x-k*.17,362-h-t+k,k*.34+1,2)}}
+rect(gradient(1050,0,'#200c22','#200c2200'),0,0,1050,360)
+let fade=gradient(990,0,'#200c22','#200c2200');fade.addColorStop(.53,'#200c22');rect(fade,0,0,990,360)
+const names=['Clear-looking','Turbid','Floating waste','Surface growth'],info=['No obvious cloudiness, debris or scum. Invisible contaminants may still be present.','Cloudy or brown water may contain suspended sediment. A photo cannot identify its cause.','Look for distinct objects such as wrappers or bottles. Report visible dumping to the local authority.','Green mats, streaks or scum can resemble algae or floating plants. A photo cannot identify toxins.']
+let current='',ticket=0
+names.forEach((n,i)=>{
+entries.innerHTML+='<b>'+n+'</b><p>'+info[i]+'</p>'
+let b=document.createElement('button');b.innerHTML='<img alt="" src="'+samples[i]+'">'+n;b.onclick=()=>selectPhoto(samples[i]);examples.append(b)
+})
+function resetPhoto(){ticket++;current='';start.hidden=false;review.hidden=true;file.value='';error.textContent='';preview.removeAttribute('src')}
+async function selectPhoto(src){
+let id=++ticket;error.textContent='';current='';preview.src=src
+try{await preview.decode();if(id!==ticket)return;review.hidden=false;start.hidden=true;run.hidden=false;result.textContent='Check that water fills most of the frame.'}catch{if(id===ticket)error.textContent='Cannot read this image. Try another photo.'}}
+function upload(f){if(!f)return;if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>10485760){error.textContent='Choose a JPG, PNG or WebP up to 10 MB.';file.value='';return}let reader=new FileReader();reader.onload=()=>selectPhoto(reader.result);reader.readAsDataURL(f)}
+file.onchange=()=>upload(file.files[0]);zone.ondragover=e=>e.preventDefault();zone.ondrop=e=>{e.preventDefault();upload(e.dataTransfer.files[0])}
+function classify(img){
+let c=document.createElement('canvas');c.width=c.height=96;let a=c.getContext('2d');a.imageSmoothingQuality='high';a.drawImage(img,0,0,96,96)
+let p=a.getImageData(0,0,96,96).data,v=Array(9).fill(0),prev=0
+for(let i=0;i<p.length;i+=4){
+let r=p[i],g=p[i+1],b=p[i+2],l=(r+g+b)/3
+for(let j=0;j<3;j++){v[j]+=p[i+j];v[j+3]+=p[i+j]**2}
+if(i%384)v[6]+=Math.abs(l-prev);prev=l;v[7]+=l>190?255:0;v[8]+=Math.max(r,g,b)-Math.min(r,g,b)}
+v=v.map((x,j)=>x/(j===6?9120:9216));for(let j=0;j<3;j++)v[j+3]=Math.sqrt(Math.max(0,v[j+3]-v[j]**2))
+let scale=[20,15,15,6,5,6,.65,6,18],nearest=train.map(t=>[t[0],v.reduce((s,x,j)=>s+((x-t[j+1])/scale[j])**2,0)]).sort((a,b)=>a[1]-b[1]).slice(0,15)
+let votes=[0,0,0,0];nearest.forEach(([i])=>votes[i]++);let best=Math.max(...votes),i=votes.indexOf(best)
+return nearest[0][1]>16||best<10||v[3]+v[4]+v[5]<6?'Uncertain — weak or mixed match. Try a closer, evenly lit photo of the water.':names[i]+' · '+best+'/15 similar examples agree. '+info[i]}
+run.onclick=()=>{current=classify(preview);result.textContent=current+' Visual demo only. Safety unknown.';run.hidden=true}
+function ask(q){
+if(!q.trim())return
+let answer=/safe|drink|swim|toxin|test|bathe/i.test(q)?'No photo can establish safety. Check local advisories and obtain appropriate water testing.':/result|mean|my photo/i.test(q)?current||'Choose a photo and press Screen photo first.':/score|confidence|match/i.test(q)?'The score counts how many of 15 similar synthetic examples share a label. It is not a safety rating.':/alga|green|growth|scum/i.test(q)?info[3]:/waste|plastic|litter/i.test(q)?info[2]:/turbid|mud|cloud|brown/i.test(q)?info[1]:/clear/i.test(q)?info[0]:/photo|picture/i.test(q)?'Fill the frame with water and avoid glare or heavy shadows.':'Try asking about a result, match score, cloudiness, scum, waste or water safety.'
+for(let t of [q,answer]){let d=document.createElement('div');d.textContent=t;if(t===q)d.className='mine';log.append(d)}log.scrollTop=log.scrollHeight;chips.hidden=true}
+chips.onclick=e=>{if(e.target.tagName==='BUTTON')ask(e.target.textContent)}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();let f=e.target.elements[0];ask(f.value);f.value=''}
+</script></html>
