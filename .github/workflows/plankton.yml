@@ -1,0 +1,58 @@
+name: Plankton MLOps
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: plankton-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the approved model site and test monitoring
+        run: |
+          python3 ops/site.py
+          node --check site/app.js
+          node --check site/weights.js
+          node ops/test.cjs
+      - name: Reproduce training and register the candidate
+        run: |
+          docker build -t plankton-ml .
+          docker run --name pipeline plankton-ml
+          docker cp pipeline:/lab/runs runs
+          docker cp pipeline:/lab/dvc.lock runs/dvc.lock
+          docker cp pipeline:/lab/mlflow.db runs/mlflow.db
+          docker cp pipeline:/lab/mlruns runs/mlruns
+          cat runs/metrics.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: model-review-${{ github.sha }}
+          path: runs/
+          retention-days: 30
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: site
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: verify
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish reviewed site
+        id: deployment
+        uses: actions/deploy-pages@v4

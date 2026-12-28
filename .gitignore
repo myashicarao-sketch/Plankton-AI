@@ -13,3 +13,16 @@ windows-password.txt
 .DS_Store
 google-services.json
 GoogleService-Info.plist
+runs/
+mlruns/
+mlartifacts/
+mlflow.db
+.dvc/cache/
+.dvc/tmp/
+.dvc/config.local
+.venv/
+site/
+research/work/x[0-3]
+research/outputs/
+research/work/logic.js
+research/work/browser.html

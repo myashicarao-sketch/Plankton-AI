@@ -1,0 +1,10 @@
+**
+!requirements.txt
+!ops/
+!ops/**
+!research/
+!research/**
+!dvc.yaml
+research/outputs/
+research/work/logic.js
+research/work/browser.html

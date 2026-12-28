@@ -1,0 +1,36 @@
+<style>
+#modelPanel{width:min(610px,94vw);max-width:94vw;padding:24px;max-height:90dvh;overflow:auto}
+#modelPanel .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:14px 0}
+#modelPanel .stats div{background:#2b1927;padding:11px;border-radius:12px;color:#debcd1;font-size:13px}
+#modelPanel .stats b{display:block;font-size:23px;color:#ff95d9}
+#modelPanel h3{margin:17px 0 4px;font-size:16px}
+#modelPanel .chart{display:flex;align-items:end;height:94px;gap:6px;padding-top:9px}
+#modelPanel .chart div{flex:1;text-align:center;color:#ddcad7;font-size:11px}
+#modelPanel i{display:inline-block;width:32%;background:#95819e;border-radius:4px 4px 0 0}
+#modelPanel i+i{background:#ff64b3}
+#modelPanel .controls{margin-bottom:0}
+#modelPanel button:disabled{opacity:.55}
+#modelPanel p{font-size:14px}
+#modelPanel .close{float:right;font-size:20px;padding:1px 8px}
+#monitorBtn{color:#ff95d9;border:1px solid #773257}
+@media(max-width:580px){nav{flex-wrap:wrap;height:auto;padding:10px 0}#monitorBtn{font-size:12px;padding:4px}#modelPanel{padding:15px}#modelPanel .stats div{padding:6px;font-size:12px}}
+</style>
+<dialog id="modelPanel" aria-labelledby="opTitle">
+<button class="close" aria-label="Close monitoring" onclick="this.parentElement.close()">×</button>
+<small>LAKE &amp; RIVER / MLOPS</small>
+<h2 id="opTitle">Model monitor</h2>
+<p id="opVersion"></p>
+<div class="stats"><div><b id="opCount">0</b>Photos</div><div><b id="opScore">—</b>Mean score</div><div><b id="opReject">—</b>Unclassified</div></div>
+<aside id="opLocal"></aside>
+<h3>Has the lighting changed?</h3>
+<div class="chart" id="opBars"></div>
+<aside>Dark to bright · Grey = training set · Pink = this device</aside>
+<p id="opDrift"></p>
+<h3>Offline evaluation</h3>
+<p id="opEval"></p>
+<details><summary>How to read these numbers</summary>
+<p>Mean score is the classifier’s average top score for scored photos. Unclassified includes weak scores, unrecognised scenes and colour-only warnings. Neither metric measures accuracy.</p>
+<p>The drift check compares brightness distributions using total variation distance. At 30 or more photos, a difference of 25 percentage points triggers a review prompt. This exploratory rule can reflect lighting alone.</p>
+<p>Counts stay in this browser and are separate for each model version. Sample buttons and cropped rescans are excluded. No photos, location, notes or individual predictions are stored by the monitor.</p></details>
+<div class="controls"><button id="opToggle" class="primary">Enable monitoring</button><button id="opReset">Clear counts</button></div>
+</dialog>

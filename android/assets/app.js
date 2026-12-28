@@ -1,3 +1,44 @@
+function monitorSummary(s,ref){
+ const n=s.bins.reduce((a,b)=>a+b,0),base=ref.reduce((a,b)=>a+b,0)
+ const distance=n?ref.reduce((d,b,i)=>d+Math.abs(b/base-s.bins[i]/n),0)/2:null
+ return {n,mean:s.scored?s.sum/s.scored:null,rejected:n?s.unclassified/n:null,distance,flag:n>=30&&distance>=.25}
+}
+function createMonitor(meta){
+ const el=id=>document.getElementById(id),key='plankton.monitor.'+meta.version
+ const fresh=()=>({bins:[0,0,0,0,0],sum:0,scored:0,unclassified:0})
+ let s=fresh(),active=false,volatile=false
+ try{active=localStorage.getItem('plankton.stats.enabled')==='yes'
+ const data=JSON.parse(localStorage.getItem(key))
+ if(data&&Array.isArray(data.bins)&&data.bins.length===5&&data.bins.every(Number.isFinite))s=data
+ }catch{volatile=true}
+ const fmt=v=>v==null?'—':Math.round(100*v)+'%'
+ function persist(){
+ try{localStorage.setItem('plankton.stats.enabled',active?'yes':'no');localStorage.setItem(key,JSON.stringify(s))}catch{volatile=true}
+ }
+ function show(){
+ const a=monitorSummary(s,meta.bins)
+ el('opVersion').textContent='MobileNetV2 · '+meta.version+' · threshold '+fmt(meta.threshold)
+ el('opCount').textContent=a.n;el('opScore').textContent=fmt(a.mean);el('opReject').textContent=fmt(a.rejected)
+ el('opLocal').textContent=(active?'On · Full lake uploads count once per selection.':'Off · Enable to count future lake uploads.')+(volatile?' Session only.':' Local only.')
+ el('opToggle').textContent=active?'Pause monitoring':'Enable monitoring'
+ el('opReset').disabled=!a.n
+ el('opEval').textContent=meta.correct+' of 60 synthetic test images matched before filtering. '+meta.accepted+' met the threshold and '+meta.acceptedCorrect+' of those matched. Real-world accuracy is unknown.'
+ el('opBars').innerHTML=meta.bins.map((b,i)=>'<div><i style="height:'+80*b/280+'px"></i><i style="height:'+80*s.bins[i]/(a.n||1)+'px"></i><br>'+['0–63','64–95','96–127','128–159','160–255'][i]+'</div>').join('')
+ el('opDrift').textContent=a.n<30?'Collect '+(30-a.n)+' more full lake photos for a brightness comparison.':fmt(a.distance)+' distribution difference. '+(a.flag?'Review lighting and image sources.':'Below the review threshold.')
+ }
+ el('monitorBtn').onclick=()=>{show();el('modelPanel').showModal()}
+ el('opToggle').onclick=()=>{active=!active;persist();show()}
+ el('opReset').onclick=()=>{if(confirm('Clear local monitoring counts for this model? Saved water reports will remain.')){s=fresh();persist();show()}}
+ return (light,score,classified)=>{
+ if(!active||!Number.isFinite(light))return
+ s.bins[[64,96,128,160,256].findIndex(x=>light<x)]++
+ if(Number.isFinite(score)){s.scored++;s.sum+=score}
+ if(!classified)s.unclassified++
+ persist()
+ }
+}
+
+const recordScan=createMonitor({"correct": 54, "threshold": 0.55, "accepted": 57, "acceptedCorrect": 52, "version": "2d5db3b476", "bins": [27, 112, 85, 47, 9]});
 const ctx=lake.getContext('2d')
 let seed=42
 function rand(){return (seed=seed*16807%2147483647)/2147483647}
@@ -25,7 +66,7 @@ entries.innerHTML+='<b>'+n+'</b><p>'+info[i]+'</p>'
 let b=document.createElement('button');b.innerHTML='<img alt="" src="'+samples[i]+'">'+n;b.onclick=()=>selectPhoto(samples[i],true);examples.append(b)
 })
 const paths=['M5 3h14l-2 18H7L5 3M6 10q3-2 6 0t6 0','M2 15q3-3 6 0t6 0t7 0M2 20q3-3 6 0t6 0t7 0M12 3v8m-4-4 4 4 4-4','M2 18q3-3 6 0t6 0t7 0M3 13l8-6 5 6M11 7l-5-4-4 3M21 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0']
-let flagged=false,prior=false;let last='',sample=false,crop=null,network
+let counted=false;let flagged=false,prior=false;let last='',sample=false,crop=null,network
 
 let bloom=false
 const microbes=document.getElementById('microbes')
@@ -49,7 +90,7 @@ let id=ticket
 setTimeout(()=>{if(id===ticket&&!current)failPhoto('Scan timed out. Try a smaller JPG or PNG.')},15000)
 }
 statusPanel('wait')
-function resetPhoto(){ticket++;bloom=false;flagged=false;prior=false;observe.setAttribute('aria-pressed','false');observe.textContent='I see dirty water or scum';current=last='';sample=false;crop=null;start.hidden=false;review.hidden=true;file.value='';error.textContent='';preview.removeAttribute('src');result.textContent='Upload a photo to see its visual category.';statusPanel('wait');region.textContent='';chips.hidden=false}
+function resetPhoto(){ticket++;counted=false;bloom=false;flagged=false;prior=false;observe.setAttribute('aria-pressed','false');observe.textContent='I see dirty water or scum';current=last='';sample=false;crop=null;start.hidden=false;review.hidden=true;file.value='';error.textContent='';preview.removeAttribute('src');result.textContent='Upload a photo to see its visual category.';statusPanel('wait');region.textContent='';chips.hidden=false}
 async function selectPhoto(src,isExample=false){
 resetPhoto();const id=ticket;sample=isExample;beginPhoto();preview.src=src
 try{await preview.decode();if(id!==ticket)return;review.hidden=false;start.hidden=true;await scan()}catch{if(id===ticket)failPhoto('Unable to open this image. Try a JPG or PNG.')}}
@@ -75,24 +116,25 @@ let g=c.getContext('2d');g.imageSmoothingQuality='high'
 function draw(box){g.clearRect(0,0,224,224);g.drawImage(preview,...box,0,0,224,224);return tf.browser.fromPixels(c).toFloat().div(255).expandDims()}
 return tf.tidy(()=>{
 let full=draw([]),[z,l]=net.execute(full,['module_apply_default/MobilenetV2/Logits/AvgPool',net.outputNodes[0]])
-let top=Array.from(tf.topk(l.flatten(),10).indices.dataSync()).map(i=>labels[i])
+let light=full.mean().dataSync()[0]*255;let top=Array.from(tf.topk(l.flatten(),10).indices.dataSync()).map(i=>labels[i])
 let scene=top.some(s=>/^(lakeside|seashore|sandbar|breakwater|dam|dock|pier|canoe|speedboat|lifeboat|boathouse|fountain|coral reef|promontory|gondola|catamaran|paddle|geyser|yawl|fireboat|schooner|liner|kayak|snorkel|scuba diver|shipwreck|drake|coot|water ouzel|pelican|flamingo|black swan)$/.test(s))
 if(!sample){
 let pixels=g.getImageData(42,104,140,100).data,count=0
 for(let j=0;j<pixels.length;j+=4){let r=pixels[j],v=pixels[j+1],b=pixels[j+2];if(v>45&&v>r*1.09&&v>b*1.25&&v-b>22)count++}
-if(count>6300)return {greenTint:true}
+if(count>6300)return {light,greenTint:true}
 }
-if(!sample&&!scene)return {reason:'Water scene unconfirmed. Try a wider view showing the shoreline and water together.'}
+if(!sample&&!scene)return {light,reason:'Water scene unconfirmed. Try a wider view showing the shoreline and water together.'}
 if(crop){z=net.execute(draw(crop),'module_apply_default/MobilenetV2/Logits/AvgPool');patch.src=c.toDataURL()}
 let p=Array.from(tf.softmax(z.reshape([1,1280]).div(tf.norm(z).add(1e-8)).matMul(tf.tensor2d(head.weights))).dataSync())
-let score=Math.max(...p);return {i:p.indexOf(score),score}})
+let score=Math.max(...p);return {light,i:p.indexOf(score),score}})
 }
 async function scan(){
 let id=++ticket;current=last='';beginPhoto();result.textContent='Checking the scene with MobileNetV2…';region.textContent=sample?'Synthetic example · scene check skipped':crop?'Selected area':'Tap the water to focus on a smaller area.';patch.hidden=true;error.textContent=''
 try{
 await new Promise(r=>setTimeout(r,45));let net=await(network??=init());if(id!==ticket)return
-let {reason,i,score,greenTint}=infer(net),known=!reason&&score>=head.threshold
+let {reason,i,score,greenTint,light}=infer(net),known=!reason&&score>=head.threshold
 patch.hidden=!crop||!!reason||!!greenTint
+if(!sample&&!crop&&!counted){counted=true;recordScan(light,score,known)}
 let hazard=greenTint||known&&i!==0
 bloom=bloom||!!greenTint||known&&i===3;prior=prior||hazard
 last=flagged||prior?'risk':known?'clear':'unknown'

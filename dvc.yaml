@@ -1,0 +1,36 @@
+stages:
+  validate:
+    cmd: python ops/pipeline.py validate
+    deps:
+      - ops/pipeline.py
+      - research/dataset.csv
+      - research/work/images.zip
+      - research/work/model.json
+      - research/work/group1-shard1of4.bin
+      - research/work/group1-shard2of4.bin
+      - research/work/group1-shard3of4.bin
+      - research/work/group1-shard4of4.bin
+    outs:
+      - runs/dataset.json:
+          cache: false
+  retrain:
+    cmd: python ops/pipeline.py train
+    deps:
+      - ops/pipeline.py
+      - ops/features.json
+      - runs/dataset.json
+      - research/work/fit.py
+      - research/work/extract.js
+      - research/work/prepare.py
+      - research/work/tf.js
+      - research/work/features0
+      - research/work/features1
+      - research/work/features2
+      - research/work/features3
+      - research/work/head.json
+      - requirements.txt
+    outs:
+      - runs/candidate
+    metrics:
+      - runs/metrics.json:
+          cache: false

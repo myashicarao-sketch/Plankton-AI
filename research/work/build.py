@@ -16,10 +16,17 @@ h=h[:h.index('Red means avoid')]+ 'Green describes clear appearance only. Red me
 h=h.replace('<aside id=region>', '<button id=observe aria-pressed=false>I see dirty water or scum</button><aside id=region>').replace('Synthetic examples bypass this check.', 'Synthetic examples bypass this check. A separate colour rule flags strong green areas near the bottom centre even when the scene is unconfirmed. Vegetation may trigger false alarms.').replace('>Drinking water</a>', '>Drinking water</a> · <a href="https://www.noaa.gov/education/resource-collections/ocean-coasts/ocean-acidification" target="_blank">Ocean pH</a> · <a href="https://www.usgs.gov/media/images/ph-scale-0" target="_blank">pH scale</a>')
 h=h.replace('<aside id=note></aside>','<aside id=note></aside><div id=microbes hidden></div>').replace('Activity check','Contact precautions').replace('Red means avoid the activity. Amber means safety is unknown.', 'Red means avoid the activity until safety is verified. It does not prove contamination.').replace('<button>Can I swim here?</button>','<button>Which microorganisms are dangerous?</button>').replace('<header>','<style>#signals article{padding:10px 0}#signals .red{color:#fff;background:#c11338;font-size:14px}#microbes{border-left:3px solid #ff529b;background:#24121f;padding:12px 15px;margin-top:13px;font-size:14px}#microbes strong{font-size:14px;letter-spacing:0;color:#ffa6ca}#microbes b{font-size:16px}#microbes a{font-size:12px}#signals[hidden]{display:none}@media(max-width:440px){#signals article aside{display:none}#signals .red{font-size:12px}}</style><header>')
 h=h.replace('<div class=grid>',read('lab.html')+'<div class=grid id=baseGrid>',1).replace('Before you <em>dive in.</em>','Water under <em>the lens.</em>').replace('Scan the surface. Check the warning signs. Ask Pip what your photo can and can’t tell you.','Inspect a glass, compare a test strip or explore a tiny world with Pip.').replace('Visual demo only.','For awareness only. Not a lab test.')
+h=h.replace('</nav>','<button id="monitorBtn">MLOps</button></nav>')+read('monitor.html')
 a=read('end.txt')
 js=a[:a.index('function resetPhoto')].replace('selectPhoto(samples[i])','selectPhoto(samples[i],true)')+read('app.js')+a[a.index('chips.onclick'):].split('</script>')[0]
 coast=[f['geometry']['coordinates'][0] for f in json.loads(read('land.json'))['features']]
 js=js.replace('let answer=reply(q)','let answer=window.labAnswer?.(q)||reply(q)')+'\n;const coastline='+json.dumps(coast)+';const glassModel='+read('glass_model.json')+';\n'+read('lab.js')
+import hashlib
+head_data=json.loads(read('head.json'))
+source=json.loads(read('reference.json'))
+meta={k:head_data[k] for k in ['correct','threshold','accepted','acceptedCorrect']}
+meta.update(version=hashlib.sha256(Path('head.json').read_bytes()).hexdigest()[:10],bins=source['brightnessBins'])
+js=read('monitor.js')+'\nconst recordScan=createMonitor('+json.dumps(meta)+');\n'+js
 Path('logic.js').write_text(js,encoding='utf8')
 m=json.loads(read('model.json'))
 b=b''.join(Path(n).read_bytes() for n in m['weightsManifest'][0]['paths'])

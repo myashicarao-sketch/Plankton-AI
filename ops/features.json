@@ -1,0 +1,32 @@
+{
+  "data": {
+    "brightnessBins": [
+      27,
+      112,
+      85,
+      47,
+      9
+    ],
+    "dataset": "fec4b6fafb74477334c09377df231efe574818d3a376b48bd69cd710cc88bcab",
+    "manifest": "0f78fe9c25c26e36d1083d79db39e9c10e89b8e29062870ebc30e637bb6f8693",
+    "pipeline": {
+      "extract.js": "2f29c524a33ad3e730d2f81f62086a4b3e0cfb4928f7f10376a174a1196f55ba",
+      "group1-shard1of4.bin": "a37058241ca33e2427683001d5cc00a2164a41c07d7373b435594c0e7319dd68",
+      "group1-shard2of4.bin": "8da74e0230284f5028a979d2bd652ec569943bcb19e45ff027a923e718e75d11",
+      "group1-shard3of4.bin": "b7c206e89fb85fec5fe18a1bf5e0b4aa5d9c502636b60930bf1f1dae58ca9bd1",
+      "group1-shard4of4.bin": "109deb891cb50db7dea8c70bfd2e37e0db38de9891f63a8d5f40633645f4017d",
+      "model.json": "7cb5a27543cbaa9f579bb47d1dfbb5a8c7c614e07a2f3f3e3c358a35fec9c67e",
+      "prepare.py": "3c6c43f4faaee1ae4dc10b52b7ed6c5fc669af73ff1b710bb11b53a370474409",
+      "tf.js": "300dfae273d20b4046f46a06d735688f03675a807561e9bcb5f664eb2f3d2831"
+    },
+    "test": 60,
+    "train": 280,
+    "validation": 60
+  },
+  "features": [
+    "ea52690d53b5b538b80461cb265680a58e78b1479c739e6ac5cb32a860a30e62",
+    "46381d08b639e0b6aabe2dbfac203b96db5db1c24a91765c5fcd38ee154168cb",
+    "dea9466fbeb3531d45f1da57dc2eb06732af29e2d4fdb2f2bb39938e0f03ed7f",
+    "f6788c4f61106debb9b1083fbf5dd8579d02a8dddfcc832af4515e67a555d1c2"
+  ]
+}

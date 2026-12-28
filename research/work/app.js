@@ -1,5 +1,5 @@
 const paths=['M5 3h14l-2 18H7L5 3M6 10q3-2 6 0t6 0','M2 15q3-3 6 0t6 0t7 0M2 20q3-3 6 0t6 0t7 0M12 3v8m-4-4 4 4 4-4','M2 18q3-3 6 0t6 0t7 0M3 13l8-6 5 6M11 7l-5-4-4 3M21 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0']
-let flagged=false,prior=false;let last='',sample=false,crop=null,network
+let counted=false;let flagged=false,prior=false;let last='',sample=false,crop=null,network
 
 let bloom=false
 const microbes=document.getElementById('microbes')
@@ -23,7 +23,7 @@ let id=ticket
 setTimeout(()=>{if(id===ticket&&!current)failPhoto('Scan timed out. Try a smaller JPG or PNG.')},15000)
 }
 statusPanel('wait')
-function resetPhoto(){ticket++;bloom=false;flagged=false;prior=false;observe.setAttribute('aria-pressed','false');observe.textContent='I see dirty water or scum';current=last='';sample=false;crop=null;start.hidden=false;review.hidden=true;file.value='';error.textContent='';preview.removeAttribute('src');result.textContent='Upload a photo to see its visual category.';statusPanel('wait');region.textContent='';chips.hidden=false}
+function resetPhoto(){ticket++;counted=false;bloom=false;flagged=false;prior=false;observe.setAttribute('aria-pressed','false');observe.textContent='I see dirty water or scum';current=last='';sample=false;crop=null;start.hidden=false;review.hidden=true;file.value='';error.textContent='';preview.removeAttribute('src');result.textContent='Upload a photo to see its visual category.';statusPanel('wait');region.textContent='';chips.hidden=false}
 async function selectPhoto(src,isExample=false){
 resetPhoto();const id=ticket;sample=isExample;beginPhoto();preview.src=src
 try{await preview.decode();if(id!==ticket)return;review.hidden=false;start.hidden=true;await scan()}catch{if(id===ticket)failPhoto('Unable to open this image. Try a JPG or PNG.')}}
@@ -49,24 +49,25 @@ let g=c.getContext('2d');g.imageSmoothingQuality='high'
 function draw(box){g.clearRect(0,0,224,224);g.drawImage(preview,...box,0,0,224,224);return tf.browser.fromPixels(c).toFloat().div(255).expandDims()}
 return tf.tidy(()=>{
 let full=draw([]),[z,l]=net.execute(full,['module_apply_default/MobilenetV2/Logits/AvgPool',net.outputNodes[0]])
-let top=Array.from(tf.topk(l.flatten(),10).indices.dataSync()).map(i=>labels[i])
+let light=full.mean().dataSync()[0]*255;let top=Array.from(tf.topk(l.flatten(),10).indices.dataSync()).map(i=>labels[i])
 let scene=top.some(s=>/^(lakeside|seashore|sandbar|breakwater|dam|dock|pier|canoe|speedboat|lifeboat|boathouse|fountain|coral reef|promontory|gondola|catamaran|paddle|geyser|yawl|fireboat|schooner|liner|kayak|snorkel|scuba diver|shipwreck|drake|coot|water ouzel|pelican|flamingo|black swan)$/.test(s))
 if(!sample){
 let pixels=g.getImageData(42,104,140,100).data,count=0
 for(let j=0;j<pixels.length;j+=4){let r=pixels[j],v=pixels[j+1],b=pixels[j+2];if(v>45&&v>r*1.09&&v>b*1.25&&v-b>22)count++}
-if(count>6300)return {greenTint:true}
+if(count>6300)return {light,greenTint:true}
 }
-if(!sample&&!scene)return {reason:'Water scene unconfirmed. Try a wider view showing the shoreline and water together.'}
+if(!sample&&!scene)return {light,reason:'Water scene unconfirmed. Try a wider view showing the shoreline and water together.'}
 if(crop){z=net.execute(draw(crop),'module_apply_default/MobilenetV2/Logits/AvgPool');patch.src=c.toDataURL()}
 let p=Array.from(tf.softmax(z.reshape([1,1280]).div(tf.norm(z).add(1e-8)).matMul(tf.tensor2d(head.weights))).dataSync())
-let score=Math.max(...p);return {i:p.indexOf(score),score}})
+let score=Math.max(...p);return {light,i:p.indexOf(score),score}})
 }
 async function scan(){
 let id=++ticket;current=last='';beginPhoto();result.textContent='Checking the scene with MobileNetV2…';region.textContent=sample?'Synthetic example · scene check skipped':crop?'Selected area':'Tap the water to focus on a smaller area.';patch.hidden=true;error.textContent=''
 try{
 await new Promise(r=>setTimeout(r,45));let net=await(network??=init());if(id!==ticket)return
-let {reason,i,score,greenTint}=infer(net),known=!reason&&score>=head.threshold
+let {reason,i,score,greenTint,light}=infer(net),known=!reason&&score>=head.threshold
 patch.hidden=!crop||!!reason||!!greenTint
+if(!sample&&!crop&&!counted){counted=true;recordScan(light,score,known)}
 let hazard=greenTint||known&&i!==0
 bloom=bloom||!!greenTint||known&&i===3;prior=prior||hazard
 last=flagged||prior?'risk':known?'clear':'unknown'
