@@ -1,0 +1,107 @@
+schema: '2.0'
+stages:
+  validate:
+    cmd: python ops/pipeline.py validate
+    deps:
+    - path: ops/pipeline.py
+      hash: md5
+      md5: 22043fc3350c0e696fc2d4ace0fa16e1
+      size: 6199
+    - path: research/dataset.csv
+      hash: md5
+      md5: 1b92324a8f6e55ab6c5a24c44ce538cc
+      size: 31276
+    - path: research/work/group1-shard1of4.bin
+      hash: md5
+      md5: be4a0fed0d661755228510b8c2f38f27
+      size: 4194304
+    - path: research/work/group1-shard2of4.bin
+      hash: md5
+      md5: 97bdc45b4216a76537f5c81ef72584eb
+      size: 4194304
+    - path: research/work/group1-shard3of4.bin
+      hash: md5
+      md5: 5e122cf1351bbb9838313eb43830f8fe
+      size: 4194304
+    - path: research/work/group1-shard4of4.bin
+      hash: md5
+      md5: 77ab245e6e69c53fc12e338ae64a306c
+      size: 1373484
+    - path: research/work/images.zip
+      hash: md5
+      md5: 33448935c14345d09062f4d0d3a00326
+      size: 1480968
+    - path: research/work/model.json
+      hash: md5
+      md5: 241ef88a5d630169afc90542237e4785
+      size: 86414
+    outs:
+    - path: runs/dataset.json
+      hash: md5
+      md5: 52733113f5c165f638aecffb756df7bd
+      size: 1049
+  retrain:
+    cmd: python ops/pipeline.py train
+    deps:
+    - path: ops/features.json
+      hash: md5
+      md5: 45a5201d15958d250dfd6fe00b4d4346
+      size: 1425
+    - path: ops/pipeline.py
+      hash: md5
+      md5: 22043fc3350c0e696fc2d4ace0fa16e1
+      size: 6199
+    - path: requirements.txt
+      hash: md5
+      md5: c6901114be468b3bbdedb605c7d95e0f
+      size: 110
+    - path: research/work/extract.js
+      hash: md5
+      md5: d22e907c766250377800624c16ed25e2
+      size: 726
+    - path: research/work/features0
+      hash: md5
+      md5: a1e7c3f95b0c425a3293bdb2eb783a5e
+      size: 512000
+    - path: research/work/features1
+      hash: md5
+      md5: e8576fd4030402541aaac85fa9703904
+      size: 512000
+    - path: research/work/features2
+      hash: md5
+      md5: cf31aa8c81621a250a226a01da9cacf5
+      size: 512000
+    - path: research/work/features3
+      hash: md5
+      md5: 557d982e9ed2e87293ec6fa6331fbe56
+      size: 512000
+    - path: research/work/fit.py
+      hash: md5
+      md5: b880b68179e9f75639922b83dfb9d302
+      size: 1233
+    - path: research/work/head.json
+      hash: md5
+      md5: 81fee3029f97beb23f71a9f7f41c42e8
+      size: 61164
+    - path: research/work/prepare.py
+      hash: md5
+      md5: bd216f253e7bb367ad93685262e4681d
+      size: 296
+    - path: research/work/tf.js
+      hash: md5
+      md5: 7ffa8860e60bced2643fa9707865d909
+      size: 1469843
+    - path: runs/dataset.json
+      hash: md5
+      md5: 52733113f5c165f638aecffb756df7bd
+      size: 1049
+    outs:
+    - path: runs/candidate
+      hash: md5
+      md5: d5b345385e3b0060f19f0dc0115c70cd.dir
+      size: 91466
+      nfiles: 3
+    - path: runs/metrics.json
+      hash: md5
+      md5: 2e3007f0ba9926225320306f47bf5288
+      size: 159

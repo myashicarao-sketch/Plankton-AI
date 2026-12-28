@@ -15,4 +15,5 @@ The trained softmax head is head.json. The four features files contain raw float
 Synthetic holdout only, before scene gating: 54/60 correct. Validation-selected model threshold 0.55 retained 57 test scenes, 52 correct. This excludes the full-photo scene check and green pixel warning, which are heuristics. Pip is an offline rule-based chatbot. Green indicates clear appearance only. Real photos can be misclassified or rejected. Never interpret a score as the chance that water is safe.
 Rebuild
 Create outputs beside work. In work run python fit.py (NumPy) then python build.py to generate ../outputs/Plankton.html. The report text in build.py is specific to this run.
-To regenerate the bundled features first run python prepare.py in work (Pillow), then from the parent directory run node work/extract.js 0 and repeat for 1, 2 and 3. No npm install required.
+To regenerate the bundled features first run python prepare.py in work (Pillow), then from the same directory run node extract.js 0 and repeat for 1, 2 and 3. No npm install required.
+

@@ -63,7 +63,7 @@ def train():
     subprocess.run([sys.executable,'fit.py'],cwd=C,check=True)
     head=json.loads((C/'head.json').read_text())
     stats= evaluate(C,head)
-    prod=evaluate(W,json.loads((W/'head.json').read_text())) if data==baseline['data'] else evaluate(C,json.loads((W/'head.json').read_text()))
+    prod=evaluate(C,json.loads((W/'head.json').read_text()))
     stats['production_accuracy']=prod['accuracy']
     stats['passed']=int(stats['accuracy']>=max(.80,prod['accuracy']-.02) and stats['coverage']>=.75 and stats['accepted_accuracy']>=.85)
     save(OUT/'metrics.json',stats)
@@ -103,7 +103,7 @@ def track():
         mlflow.log_params(dict(dataset=meta['data']['dataset'],model=meta['model'],training_images=280,backbone='MobileNetV2',steps=350))
         mlflow.log_metrics(meta['metrics'])
         mlflow.log_artifact(str(C/'metadata.json'))
-        model=mlflow.pyfunc.log_model('head',python_model=SurfaceHead(),artifacts={'head':str(C/'head.json')},pip_requirements=['numpy==2.2.6','mlflow==2.22.2'])
+        model=mlflow.pyfunc.log_model('head',input_example=np.zeros((1,1280),dtype=np.float32),python_model=SurfaceHead(),artifacts={'head':str(C/'head.json')},pip_requirements=['numpy==2.2.6','mlflow==2.22.2'])
         sample=np.fromfile(W/'features0',dtype='<f4')[:1280].reshape(1,-1)
         require(np.isclose(mlflow.pyfunc.load_model(model.model_uri).predict(sample).sum(),1),'Model reload failed')
         version=mlflow.register_model(model.model_uri,'PlanktonSurfaceHead')
@@ -116,4 +116,5 @@ if __name__=='__main__':
         save(Path('ops/features.json'),dict(data=validate(),features=feature_hashes()))
     else:
         {'validate':validate,'train':train,'track':track}[task]()
+
 
